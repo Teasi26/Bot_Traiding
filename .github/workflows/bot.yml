@@ -2,6 +2,8 @@ name: Demo-Handelsbot
 
 # Stündlich rund um die Uhr: Krypto wird immer gehandelt, Aktien nur während der Börsenzeit in New York.
 # Jeder Lauf dauert knapp eine Stunde und prüft alle 2 Minuten.
+# GitHub startet geplante Läufe nur "nach Möglichkeit" und lässt seit Ende November viele aus.
+# Darum startet jeder Lauf am Schluss selbst den nächsten; der Zeitplan bleibt als Reserve.
 on:
   schedule:
     - cron: "5 * * * *"
@@ -9,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: handelsbot
@@ -53,3 +56,9 @@ jobs:
           done
           wait $bot || echo "Bot mit Fehler beendet"
           ./abgleich.sh
+
+      - name: Nächsten Lauf starten
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bot.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"
